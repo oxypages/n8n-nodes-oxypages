@@ -1,0 +1,165 @@
+{
+	"name": "Back up files to OxyPages File Storage",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Back up files to OxyPages File Storage\n\nEvery night this downloads a file (put your own export link in **Download Export**: a CSV export, a report, a database dump) and stores it in a bucket under `backups/<date>/`.\n\n1. Create a bucket in the OxyPages dashboard, open **Access Keys** and create a **Read And Write** key. Add it to n8n as an **OxyPages File Storage API** credential.\n2. **Remove Old Backups** keeps the last 30 days: it lists `backups/`, and deletes the folders older than that.\n\nAny node that outputs binary data (Google Drive, Dropbox, email attachments, Read Files From Disk) can replace the download.",
+				"height": 420,
+				"width": 460
+			},
+			"id": "9a8b7c60-1d2e-4f3a-8b4c-5d6e7f809a01",
+			"name": "Sticky Note",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-140, -460]
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"field": "days",
+							"triggerAtHour": 2
+						}
+					]
+				}
+			},
+			"id": "9a8b7c60-1d2e-4f3a-8b4c-5d6e7f809a02",
+			"name": "Every Night",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [0, 120]
+		},
+		{
+			"parameters": {
+				"url": "https://example.com/export.csv",
+				"options": {
+					"response": {
+						"response": {
+							"responseFormat": "file"
+						}
+					}
+				}
+			},
+			"id": "9a8b7c60-1d2e-4f3a-8b4c-5d6e7f809a03",
+			"name": "Download Export",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [220, 120]
+		},
+		{
+			"parameters": {
+				"resource": "fileStorage",
+				"operation": "upload",
+				"key": "=backups/{{ $now.toFormat('yyyy-MM-dd') }}/{{ $binary.data.fileName || 'export.csv' }}",
+				"binaryPropertyName": "data",
+				"uploadOptions": {}
+			},
+			"id": "9a8b7c60-1d2e-4f3a-8b4c-5d6e7f809a04",
+			"name": "Upload To Bucket",
+			"type": "n8n-nodes-oxypages.oxyPages",
+			"typeVersion": 1,
+			"position": [440, 120]
+		},
+		{
+			"parameters": {
+				"resource": "fileStorage",
+				"operation": "getAll",
+				"prefix": "backups/",
+				"returnAll": true,
+				"listOptions": {
+					"includeFolders": true
+				}
+			},
+			"id": "9a8b7c60-1d2e-4f3a-8b4c-5d6e7f809a05",
+			"name": "List Backup Folders",
+			"type": "n8n-nodes-oxypages.oxyPages",
+			"typeVersion": 1,
+			"position": [660, 120],
+			"executeOnce": true
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "loose"
+					},
+					"conditions": [
+						{
+							"id": "f1",
+							"leftValue": "={{ $json.type === 'folder' && $json.key.slice(8, 18) < $now.minus({ days: 30 }).toFormat('yyyy-MM-dd') }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"looseTypeValidation": true,
+				"options": {}
+			},
+			"id": "9a8b7c60-1d2e-4f3a-8b4c-5d6e7f809a06",
+			"name": "Older Than 30 Days",
+			"type": "n8n-nodes-base.filter",
+			"typeVersion": 2.2,
+			"position": [880, 120]
+		},
+		{
+			"parameters": {
+				"resource": "fileStorage",
+				"operation": "getAll",
+				"prefix": "={{ $json.key }}",
+				"returnAll": true,
+				"listOptions": {
+					"includeFolders": false
+				}
+			},
+			"id": "9a8b7c60-1d2e-4f3a-8b4c-5d6e7f809a07",
+			"name": "List Old Files",
+			"type": "n8n-nodes-oxypages.oxyPages",
+			"typeVersion": 1,
+			"position": [1100, 120]
+		},
+		{
+			"parameters": {
+				"resource": "fileStorage",
+				"operation": "delete",
+				"key": "={{ $json.key }}"
+			},
+			"id": "9a8b7c60-1d2e-4f3a-8b4c-5d6e7f809a08",
+			"name": "Remove Old Backups",
+			"type": "n8n-nodes-oxypages.oxyPages",
+			"typeVersion": 1,
+			"position": [1320, 120]
+		}
+	],
+	"connections": {
+		"Every Night": {
+			"main": [[{ "node": "Download Export", "type": "main", "index": 0 }]]
+		},
+		"Download Export": {
+			"main": [[{ "node": "Upload To Bucket", "type": "main", "index": 0 }]]
+		},
+		"Upload To Bucket": {
+			"main": [[{ "node": "List Backup Folders", "type": "main", "index": 0 }]]
+		},
+		"List Backup Folders": {
+			"main": [[{ "node": "Older Than 30 Days", "type": "main", "index": 0 }]]
+		},
+		"Older Than 30 Days": {
+			"main": [[{ "node": "List Old Files", "type": "main", "index": 0 }]]
+		},
+		"List Old Files": {
+			"main": [[{ "node": "Remove Old Backups", "type": "main", "index": 0 }]]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"pinData": {}
+}

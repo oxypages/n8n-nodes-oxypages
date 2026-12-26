@@ -1,0 +1,66 @@
+# Publishes n8n-nodes-oxypages to npm when a version tag (0.1.0, 0.2.0 ...) is
+# pushed, with an npm provenance statement. n8n requires community nodes to be
+# published from GitHub Actions with provenance before it verifies them.
+#
+# Based on the workflow that `n8n-node release --init-workflow` (@n8n/node-cli)
+# generates, plus two checks: the tag must match package.json, and the unit
+# tests must pass.
+#
+# One-time setup: on npmjs.com, package n8n-nodes-oxypages
+# > Settings > Trusted Publisher > GitHub Actions: organization "oxypages",
+# repository "n8n-nodes-oxypages", workflow "publish.yml". No npm token is then
+# needed. Until the trust is set (a brand-new package name), add a granular
+# NPM_TOKEN secret for the first release and delete it afterwards.
+#
+# Release: run `npm run release` locally (bumps the version, writes the
+# changelog, commits, tags and pushes) - that tag push runs this workflow.
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+
+    permissions:
+      # Required to mint an OIDC token for npm provenance and Trusted Publishing.
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # No registry-url on purpose: it writes an .npmrc with a placeholder
+      # token, and npm then sends that instead of using Trusted Publishing.
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      # Trusted Publishing needs npm 11.5.1 or later.
+      - name: Update npm
+        run: npm install -g --ignore-scripts npm@12.2.3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Tag matches package.json
+        run: test "$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Release
+        # `n8n-node release` inside GitHub Actions runs lint and build, then
+        # `npm publish` with NPM_CONFIG_PROVENANCE=true.
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"; fi
+          npm run release
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

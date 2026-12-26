@@ -1,0 +1,119 @@
+{
+	"name": "Store a file and share it by a download link",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Store a file and share it by a download link\n\nPOST JSON to the webhook:\n\n```json\n{ \"url\": \"https://example.com/report.pdf\" }\n```\n\nThe file is downloaded, kept in your private OxyPages bucket under `shared/<date>/`, and the response gives a download link that works for 7 days.\n\nBoth OxyPages nodes use **Authentication: Account API Key**: pick your **OxyPages API** credential and the bucket. A file just stored is checked for safety first; if the link step says it is still being checked, run it again a minute later.",
+				"height": 400,
+				"width": 440
+			},
+			"id": "7d3e2f10-5a6b-4c7d-8e9f-0a1b2c3d4e01",
+			"name": "Sticky Note",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-80, -380]
+		},
+		{
+			"parameters": {
+				"httpMethod": "POST",
+				"path": "share-file",
+				"responseMode": "responseNode",
+				"options": {}
+			},
+			"id": "7d3e2f10-5a6b-4c7d-8e9f-0a1b2c3d4e02",
+			"name": "Webhook",
+			"type": "n8n-nodes-base.webhook",
+			"typeVersion": 2,
+			"position": [0, 120],
+			"webhookId": "2b9c4d6e-8f10-4a2b-9c3d-4e5f6a7b8c91"
+		},
+		{
+			"parameters": {
+				"url": "={{ $json.body.url }}",
+				"options": {
+					"response": {
+						"response": {
+							"responseFormat": "file"
+						}
+					}
+				}
+			},
+			"id": "7d3e2f10-5a6b-4c7d-8e9f-0a1b2c3d4e03",
+			"name": "Download File",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [220, 120]
+		},
+		{
+			"parameters": {
+				"resource": "fileStorage",
+				"authentication": "apiKey",
+				"operation": "upload",
+				"bucketId": {
+					"__rl": true,
+					"mode": "id",
+					"value": "YOUR-BUCKET-ID"
+				},
+				"key": "=shared/{{ $now.toFormat('yyyy-MM-dd') }}/{{ $binary.data.fileName || 'file' }}",
+				"binaryPropertyName": "data",
+				"uploadOptions": {}
+			},
+			"id": "7d3e2f10-5a6b-4c7d-8e9f-0a1b2c3d4e04",
+			"name": "Store In Bucket",
+			"type": "n8n-nodes-oxypages.oxyPages",
+			"typeVersion": 1,
+			"position": [440, 120]
+		},
+		{
+			"parameters": {
+				"resource": "fileStorage",
+				"authentication": "apiKey",
+				"operation": "getDownloadLink",
+				"bucketId": {
+					"__rl": true,
+					"mode": "id",
+					"value": "YOUR-BUCKET-ID"
+				},
+				"key": "={{ $json.key }}",
+				"linkOptions": {
+					"expiresIn": 604800
+				}
+			},
+			"id": "7d3e2f10-5a6b-4c7d-8e9f-0a1b2c3d4e05",
+			"name": "Get Download Link",
+			"type": "n8n-nodes-oxypages.oxyPages",
+			"typeVersion": 1,
+			"position": [660, 120]
+		},
+		{
+			"parameters": {
+				"respondWith": "json",
+				"responseBody": "={{ { ok: true, file: $json.key, link: $json.url, expiresInSeconds: $json.expiresIn } }}",
+				"options": {}
+			},
+			"id": "7d3e2f10-5a6b-4c7d-8e9f-0a1b2c3d4e06",
+			"name": "Respond With Link",
+			"type": "n8n-nodes-base.respondToWebhook",
+			"typeVersion": 1.1,
+			"position": [880, 120]
+		}
+	],
+	"connections": {
+		"Webhook": {
+			"main": [[{ "node": "Download File", "type": "main", "index": 0 }]]
+		},
+		"Download File": {
+			"main": [[{ "node": "Store In Bucket", "type": "main", "index": 0 }]]
+		},
+		"Store In Bucket": {
+			"main": [[{ "node": "Get Download Link", "type": "main", "index": 0 }]]
+		},
+		"Get Download Link": {
+			"main": [[{ "node": "Respond With Link", "type": "main", "index": 0 }]]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"pinData": {}
+}

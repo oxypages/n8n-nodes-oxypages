@@ -1,0 +1,101 @@
+{
+	"name": "Save form or webhook data to an OxyPages Database",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Save form or webhook data to an OxyPages Database\n\n1. Create a database in the OxyPages dashboard, open **Access Keys** and create a **Read And Write** key. Add it to n8n as an **OxyPages Database API** credential.\n2. Run **Create Table Once** a single time (click Execute Workflow on the manual trigger).\n3. Activate the workflow. Every POST to the webhook adds one row:\n\n```json\n{ \"email\": \"ada@example.com\", \"name\": \"Ada\", \"message\": \"Hi\" }\n```\n\nA plain HTML form can post to the webhook too (method POST).",
+				"height": 400,
+				"width": 440
+			},
+			"id": "7d1e2c30-5b4a-4f61-8c22-9a0b1c2d3e01",
+			"name": "Sticky Note",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-120, -420]
+		},
+		{
+			"parameters": {},
+			"id": "7d1e2c30-5b4a-4f61-8c22-9a0b1c2d3e02",
+			"name": "Create Table Once",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [0, 40]
+		},
+		{
+			"parameters": {
+				"resource": "database",
+				"operation": "executeQuery",
+				"query": "CREATE TABLE IF NOT EXISTS signups (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, name TEXT, message TEXT, source TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
+				"queryParameters": "[]"
+			},
+			"id": "7d1e2c30-5b4a-4f61-8c22-9a0b1c2d3e03",
+			"name": "Create Signups Table",
+			"type": "n8n-nodes-oxypages.oxyPages",
+			"typeVersion": 1,
+			"position": [220, 40]
+		},
+		{
+			"parameters": {
+				"httpMethod": "POST",
+				"path": "signup",
+				"responseMode": "responseNode",
+				"options": {}
+			},
+			"id": "7d1e2c30-5b4a-4f61-8c22-9a0b1c2d3e04",
+			"name": "Webhook",
+			"type": "n8n-nodes-base.webhook",
+			"typeVersion": 2,
+			"position": [0, 260],
+			"webhookId": "0b9e3a5c-7c1d-4e2f-9a3b-5c6d7e8f9012"
+		},
+		{
+			"parameters": {
+				"resource": "database",
+				"operation": "insert",
+				"table": "signups",
+				"dataMode": "defineBelow",
+				"columns": {
+					"column": [
+						{ "name": "email", "value": "={{ $json.body.email }}" },
+						{ "name": "name", "value": "={{ $json.body.name }}" },
+						{ "name": "message", "value": "={{ $json.body.message }}" },
+						{ "name": "source", "value": "={{ $json.headers.referer || 'webhook' }}" }
+					]
+				},
+				"insertOptions": {}
+			},
+			"id": "7d1e2c30-5b4a-4f61-8c22-9a0b1c2d3e05",
+			"name": "Save Signup",
+			"type": "n8n-nodes-oxypages.oxyPages",
+			"typeVersion": 1,
+			"position": [220, 260]
+		},
+		{
+			"parameters": {
+				"respondWith": "json",
+				"responseBody": "={{ { ok: true, id: $json.id } }}",
+				"options": {}
+			},
+			"id": "7d1e2c30-5b4a-4f61-8c22-9a0b1c2d3e06",
+			"name": "Respond",
+			"type": "n8n-nodes-base.respondToWebhook",
+			"typeVersion": 1.1,
+			"position": [440, 260]
+		}
+	],
+	"connections": {
+		"Create Table Once": {
+			"main": [[{ "node": "Create Signups Table", "type": "main", "index": 0 }]]
+		},
+		"Webhook": {
+			"main": [[{ "node": "Save Signup", "type": "main", "index": 0 }]]
+		},
+		"Save Signup": {
+			"main": [[{ "node": "Respond", "type": "main", "index": 0 }]]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"pinData": {}
+}
