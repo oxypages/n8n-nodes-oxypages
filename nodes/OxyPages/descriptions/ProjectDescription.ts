@@ -287,7 +287,7 @@ export const projectFields: INodeProperties[] = [
 				typeOptions: { password: true },
 				default: '',
 				description:
-					'Protect the whole website with this password (paid plans). Replaces the current password.',
+					'Protect the whole website with this password. Replaces the current password.',
 			},
 			{
 				displayName: 'Remove Password',
