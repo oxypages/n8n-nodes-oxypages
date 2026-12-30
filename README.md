@@ -18,9 +18,10 @@ Follow the [community nodes installation guide](https://docs.n8n.io/integrations
 
 In short, in n8n:
 
-1. Open **Settings**, then **Community Nodes**
-2. Select **Install**
-3. Enter `n8n-nodes-oxypages` and confirm
+1. On n8n 3 and later, set `N8N_UNVERIFIED_PACKAGES_ENABLED=true` on the server and restart n8n. Without it there is no **Install** button, because n8n has not verified this node yet
+2. Open **Settings**, then **Community nodes**
+3. Select **Install**
+4. Enter `n8n-nodes-oxypages`, tick the box about unverified code and confirm
 
 Then search for **OxyPages** when adding a node to a workflow.
 
@@ -32,7 +33,7 @@ There are three kinds of key. You only need the ones for the parts you use.
 
 | Credential | Key | Used by | Where to create it |
 |---|---|---|---|
-| **OxyPages API** | `oxy_...` | Project, Domain, and Database or File Storage with **Authentication: Account API Key** | Dashboard, **Profile**, **API Keys**, **Create API Key** |
+| **OxyPages API** | `oxy_...` | Project, Domain, and Database or File Storage with **Authentication: Account API Key** | Dashboard, **Account Settings**, **API Keys**, **Create API Key** |
 | **OxyPages Database API** | `oxy_db_...` | Database with **Authentication: Access Key** | Dashboard, **Database**, open the database, **Access Keys**, **Create Key** |
 | **OxyPages File Storage API** | `oxy_fs_...` | File Storage with **Authentication: Access Key** | Dashboard, **File Storage**, open the bucket, **Access Keys**, **Create Key** |
 

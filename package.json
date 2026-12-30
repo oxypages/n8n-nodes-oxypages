@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-oxypages",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "n8n node for OxyPages: publish websites and manage their settings and custom domains, query an OxyPages Database and store and share files in OxyPages File Storage.",
 	"license": "MIT",
 	"homepage": "https://github.com/oxypages/n8n-nodes-oxypages#readme",

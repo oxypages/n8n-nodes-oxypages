@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- README: how to install on n8n 3 and later. No change to the node itself.
+
 ## 0.2.0
 
 All new operations use the OxyPages API credential (account API key, `oxy_...`) and the API's REST routes.
